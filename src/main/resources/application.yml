@@ -1,0 +1,111 @@
+server:
+  port: 8082
+  tomcat:
+    uri-encoding: UTF-8
+
+spring:
+  application:
+    name: ai-review-rag-platform
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:aireview}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8&useUnicode=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 5000
+  sql:
+    init:
+      # 启动自动建表（sql/schema.sql 经 pom 打进 classpath:db/，全部为 CREATE TABLE IF NOT EXISTS，可重复执行）
+      mode: always
+      schema-locations: classpath:db/schema.sql
+      encoding: UTF-8
+      continue-on-error: false
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: 0
+      # 本机开发实例设置了 requirepass；生产必须通过环境变量 REDIS_PASSWORD 注入
+      password: ${REDIS_PASSWORD:123456}
+      timeout: 1s
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    root: INFO
+    com.aireview: INFO
+
+app:
+  # 是否在启动时自动建 demo 知识库并导入 eval/kb-seed 下的示例文档
+  seed-demo: true
+  embedding:
+    # auto: 探测 ollama 是否有 nomic-embed-text，没有则 hash 兜底；ollama/hash: 强制
+    provider: auto
+    ollama-url: http://127.0.0.1:11434
+    ollama-model: nomic-embed-text
+    # 代码默认 3000ms；本机 CPU 冷启动加载 nomic-embed-text 常超过 3s，这里放宽到 8s
+    timeout-ms: 8000
+    probe-timeout-ms: 2000
+    failure-threshold: 3
+    circuit-open-ms: 30000
+    hash-dim: 384
+  chunk:
+    target-size: 600
+    overlap: 80
+    max-size: 1200
+    min-size: 30
+    keyword-top-n: 12
+  retrieve:
+    top-k: 5
+    candidate-multiplier: 4
+    rrf-k: 60
+    vector-weight: 0.65
+    keyword-weight: 0.35
+    min-fused-score: 0.01
+  review:
+    model: qwen2.5-coder:1.5b-instruct-q4_0
+    prompt-version: v2
+    timeout-ms: 60000
+    max-retry: 2
+    connect-timeout-ms: 3000
+    read-timeout-ms: 90000
+    temperature: 0.1
+    max-tokens: 900
+    pool-core: 4
+    pool-max: 8
+    pool-queue: 32
+    cache-ttl-seconds: 86400
+    max-code-chars: 6000
+    pending-timeout-seconds: 300
