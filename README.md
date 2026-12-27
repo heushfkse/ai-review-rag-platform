@@ -312,5 +312,5 @@ src/main/resources
 ├── application.yml
 ├── prompts/           review-v1.md / review-v2.md
 └── eval/              golden-set.jsonl + kb-seed/*.md
-sql/schema.sql         建表脚本（应用启动自动执行）
+sql/schema.sql         建表脚本（pom 会把它打进 classpath:db/，应用启动自动执行）
 ```
